@@ -1,0 +1,13 @@
+import { useEffect, useState } from 'react'
+import { Bot, Plus, Trash2, ArrowUpRight } from 'lucide-react'
+import { api, createAgent, getAgents } from '../api'
+import { Link } from 'react-router-dom'
+export default function Agents(){
+ const [agents,setAgents]=useState<any[]>([]),[name,setName]=useState('Research Assistant'),[role,setRole]=useState('Research and summarize information'),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const load=()=>getAgents().then(setAgents).catch(()=>setError('Cannot connect to backend. Start the project with start-dev.ps1.'))
+ useEffect(()=>{load()},[])
+ async function submit(e:any){e.preventDefault();setBusy(true);setError('');try{await createAgent({name,role,description:role,system_prompt:'Be accurate, concise, and disclose limitations.',model_provider:'demo',model_name:'demo-agent',configuration:{tools:['calculator','datetime','summarizer']}});setName('');load()}catch{setError('Could not create agent. Check backend connection.')}finally{setBusy(false)}}
+ async function remove(id:number){await api.delete(`/agents/${id}`);load()}
+ return <><div className="page-heading"><div><div className="eyebrow">YOUR AGENT LIBRARY</div><h1>My <span className="gradient-text">agents.</span></h1><p>Create and manage specialized AI agents for your tasks.</p></div><Link to="/playground" className="primary-btn"><Plus size={17}/> Open playground</Link></div>
+ <div className="two-col"><section className="panel form-panel"><div className="panel-head"><div><h3>Create an agent</h3><p>Start with a role and a clear objective.</p></div><div className="quick-icon cyan"><Bot/></div></div><form onSubmit={submit} className="form-stack"><label>Agent name<input value={name} onChange={e=>setName(e.target.value)} required maxLength={120}/></label><label>Agent role / objective<textarea value={role} onChange={e=>setRole(e.target.value)} rows={4}/></label><button className="primary-btn" disabled={busy}>{busy?'Creating…':<><Plus size={16}/> Save agent</>}</button>{error&&<p className="error-text">{error}</p>}</form></section><section><div className="section-head compact"><div><h2>Saved agents</h2><p>{agents.length} configured agents</p></div></div>{agents.length===0?<div className="panel empty-state"><Bot size={26}/><b>Your agent library is empty</b><p>Create your first agent using the form.</p></div>:agents.map(a=><div className="agent-card" key={a.id}><div className="agent-card-icon"><Bot size={20}/></div><div className="agent-card-main"><b>{a.name}</b><p>{a.role}</p><small>#{a.id} · {a.model_provider}</small></div><button className="icon-btn danger" onClick={()=>remove(a.id)} title="Delete agent"><Trash2 size={16}/></button></div>)}</section></div></>
+}
